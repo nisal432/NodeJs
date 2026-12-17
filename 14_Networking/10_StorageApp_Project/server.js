@@ -1,7 +1,7 @@
 import http from 'node:http'
 import fs from 'node:fs/promises'
-import { json } from 'node:stream/consumers'
-import { url } from 'node:inspector'
+import { rename } from 'node:fs/promises'
+
 
 function createJsonObjEntry(file) {
 	const tempObj = {}
@@ -18,6 +18,14 @@ const server = http.createServer(async (req, res) => {
 
 		const readStream = fileHandle.createReadStream()
 		readStream.pipe(res)
+	}
+	else if(req.url.includes('?upload')){
+		// console.log(req.headers);
+		const path = './Public'+req.url.replace('?upload?', '')
+		const fileHandle = await fs.open(path, 'w')
+		 const writeStream = fileHandle.createWriteStream()
+		req.pipe(writeStream)
+		res.end('hello')
 	}
 	else if (req.url.includes('/files')) {
 		let jsonObj = {}
@@ -50,6 +58,18 @@ const server = http.createServer(async (req, res) => {
 		// const readStream = fileHandle.createReadStream()
 		// readStream.pipe(res)
 		// res.end('hello')
+	}
+	else if(req.url.includes('?rename')){
+		res.end('hello renamed')
+		const pathWithNewName = req.url.split('?rename?')
+		const oldPath = './Public' + pathWithNewName[0]
+		const oldName = oldPath.split('/')[oldPath.split('/').length-2]
+		console.log(oldName)
+		const newName = pathWithNewName[1]
+		const newPath = oldPath.replace(oldName, newName)
+		await rename(oldPath, newPath)
+		console.log(newName);
+		console.log(req.url);
 	}
 	else {
 
